@@ -16,6 +16,12 @@ const fakeFetch = body => async () => ({ ok: true, json: async () => body });
     assert.strictEqual(V.statistik([]), null);
     assert.strictEqual(V.statistik([[10, 5], [10, 7]]).r, null);   // stasiun tidak bervariasi: korelasi tidak terdefinisi
   });
+  uji('basi: bacaan stasiun lebih tua dari 36 jam dilewati, yang segar tidak', () => {
+    const t = Date.parse('2026-12-02T12:00:00Z');
+    assert.strictEqual(V.basi(Date.parse('2026-11-20T21:00:00Z'), t), true);   // stasiun BMKG Pekanbaru terakhir melapor 20 Nov
+    assert.strictEqual(V.basi(Date.parse('2026-12-02T10:00:00Z'), t), false);
+    assert.strictEqual(V.basi(t - 36 * 3600e3 - 1, t), true); assert.strictEqual(V.basi(t - 36 * 3600e3, t), false);
+  });
   uji('CSV: nama bertanda koma dan kutip dibaca kembali utuh', () => {
     const b = { dicatat_utc: 'x', uid: 1, nama: 'BMKG, "Pekanbaru"', st_waktu: 't', st_aqi: 5, st_pm25: '', om_aqi: 6, om_pm25: '' };
     const r = V.bacaCSV(V.KOLOM.join(',') + '\n' + V.barisCSV(b) + '\n');

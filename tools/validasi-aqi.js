@@ -40,6 +40,11 @@ async function bacaStasiun(uid, token, f) {
     pm25: isFinite(sub) && sub >= 0 && sub <= 500 ? pmDariAQI(sub) : null };
 }
 
+/* Bacaan stasiun dianggap basi bila lebih tua dari MAKS_UMUR_JAM: model Open-Meteo hanya diminta 2 hari ke belakang,
+   sehingga bacaan yang lebih tua tidak punya pasangan dan stasiun itu dilewati (bukan dianggap galat). */
+const MAKS_UMUR_JAM = 36;
+const basi = (waktuMs, sekarangMs, jam) => sekarangMs - waktuMs > (jam == null ? MAKS_UMUR_JAM : jam) * 3600e3;
+
 /* Nilai model Open-Meteo di titik stasiun pada jam bacaan stasiun (jam UTC dibulatkan ke bawah). */
 async function bacaModel(la, lo, waktuMs, f) {
   const q = '?latitude=' + la + '&longitude=' + lo + '&hourly=us_aqi,pm2_5&past_days=2&forecast_days=1&timezone=UTC';
@@ -136,7 +141,12 @@ async function main(argv) {
     return;
   }
   if (cmd === 'ambil') {
-    const uid = opt.uid || STASIUN_UTAMA, st = await bacaStasiun(uid, token), m = await bacaModel(st.la, st.lo, st.waktu);
+    const uid = opt.uid || STASIUN_UTAMA, st = await bacaStasiun(uid, token);
+    if (basi(st.waktu, Date.now())) {
+      console.log('Dilewati: ' + st.nama + ' (uid ' + uid + ') belum memperbarui data; bacaan terakhir ' + new Date(st.waktu).toISOString() + ', lebih dari ' + MAKS_UMUR_JAM + ' jam lalu.');
+      return;
+    }
+    const m = await bacaModel(st.la, st.lo, st.waktu);
     const ditulis = simpan(berkas, { dicatat_utc: new Date().toISOString(), uid, nama: st.nama, st_waktu: new Date(st.waktu).toISOString(),
       st_aqi: st.aqi, st_pm25: st.pm25 == null ? '' : Math.round(st.pm25 * 10) / 10, om_aqi: m.aqi, om_pm25: m.pm25 == null ? '' : Math.round(m.pm25 * 10) / 10 });
     console.log((ditulis ? 'Dicatat: ' : 'Sudah ada (bacaan stasiun belum berganti): ') + st.nama + ' ' + new Date(st.waktu).toISOString() + ' stasiun AQI ' + st.aqi + ', model AQI ' + m.aqi);
@@ -145,4 +155,4 @@ async function main(argv) {
   console.log('Perintah: stasiun | ambil [--uid N] [--keluar berkas.csv] | hitung [berkas.csv] [--md ringkasan.md]');
 }
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error('GAGAL: ' + e.message); process.exitCode = 1; });
-module.exports = { main, bacaStasiun, bacaModel, bacaCSV, barisCSV, simpan, statistik, hitung, ringkas, KOLOM };
+module.exports = { main, bacaStasiun, bacaModel, bacaCSV, barisCSV, simpan, basi, statistik, hitung, ringkas, KOLOM };
