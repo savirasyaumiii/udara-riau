@@ -13,3 +13,4 @@
 const KUNCI = {
   waqi:  'tokenAnda'
 };
+  
