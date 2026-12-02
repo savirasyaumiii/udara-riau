@@ -1,0 +1,47 @@
+# Mencatat AQI stasiun (WAQI) dan model (Open-Meteo) setiap jam ke cabang "validasi-data".
+# Cara pakai: lihat bagian "Validasi akurasi data" di README.md.
+# Perlu rahasia repo WAQI_TOKEN (Settings -> Secrets and variables -> Actions).
+name: Catat data validasi AQI
+on:
+  schedule:
+    - cron: '17 * * * *'      # setiap jam, menit ke-17 (waktu UTC)
+  workflow_dispatch: {}       # boleh dijalankan manual dari tab Actions
+permissions:
+  contents: write
+concurrency:
+  group: validasi-aqi
+  cancel-in-progress: false
+jobs:
+  catat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kode
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Siapkan cabang data
+        env:
+          URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          if git ls-remote --exit-code --heads "$URL" validasi-data >/dev/null 2>&1; then
+            git clone --depth 1 --branch validasi-data "$URL" data
+          else
+            mkdir data && cd data && git init -b validasi-data && git remote add origin "$URL"
+          fi
+      - name: Catat satu baris
+        env:
+          WAQI_TOKEN: ${{ secrets.WAQI_TOKEN }}
+        run: node kode/tools/validasi-aqi.js ambil --keluar data/validasi.csv
+      - name: Simpan ke cabang validasi-data
+        working-directory: data
+        run: |
+          git config user.name "validasi-bot"
+          git config user.email "validasi-bot@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            # [CF-Pages-Skip] meminta Cloudflare Pages tidak membangun ulang situs untuk commit data ini
+            git commit -m "[CF-Pages-Skip] data validasi $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push origin validasi-data
+          fi
