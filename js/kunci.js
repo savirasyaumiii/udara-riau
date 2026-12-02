@@ -11,6 +11,6 @@
    Titik api satelit (NASA) dan cuaca BMKG tidak memerlukan token.
    ========================================================================== */
 const KUNCI = {
-  waqi:  'tokenAnda'
+  waqi:  '4ae3dd62e308c084422c6bd00d0041c971910314'
 };
   
