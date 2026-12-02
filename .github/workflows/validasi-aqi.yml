@@ -33,7 +33,7 @@ jobs:
       - name: Catat dua stasiun
         env:
           WAQI_TOKEN: ${{ secrets.WAQI_TOKEN }}
-        run: 
+        run: |
           node kode/tools/validasi-aqi.js ambil --keluar data/validasi.csv
           node kode/tools/validasi-aqi.js ambil --uid -416806 --keluar data/validasi.csv || echo "Perawang dilewati"
       - name: Simpan ke cabang validasi-data
