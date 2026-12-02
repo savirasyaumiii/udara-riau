@@ -651,7 +651,7 @@
 
   function viewCuaca() {
     const i = S.city;
-    return kartuGaleri() + '<div class="cols"><div class="stack">' + kartuCuaca3(i) + kartu14(i) + '</div><div class="stack">' + kartuKering(i) + kartuIklim(i) + '</div></div>';
+    return kartuGaleri() + '<div class="cols"><div class="stack">' + kartuCuaca3(i) + kartu14(i) + '</div><div class="stack">' + kartuKering(i) + '</div></div>';
   }
 
   /* ---------- halaman 3: Se-Riau ---------- */
