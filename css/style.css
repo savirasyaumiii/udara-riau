@@ -97,16 +97,44 @@ a { color: inherit; }
 
 /* ---------- 3. kepala halaman & menu ---------- */
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding-block: 6px 12px; }
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 0; }   /* ponsel: berbagi baris dengan tombol tema */
 .bt { min-width: 0; }
 .brand h1 { font-family: var(--disp); font-weight: 800; font-size: min(1.6rem, 26px); line-height: 1; letter-spacing: -.02em; margin: 0; overflow-wrap: anywhere; }
 .tag { margin: 3px 0 0; font-size: .78rem; font-weight: 700; color: var(--mute); line-height: 1.25; }
 .logo { flex-shrink: 0; border-radius: 11px; box-shadow: 0 6px 16px -6px rgba(240, 82, 58, .55); }
 @media (max-width: 380px) { .logo { display: none; } }
 
+/* Sakelar tema terang/gelap (#th-l, #th-d): pojok kanan atas, sebaris dengan nama web.
+   Di ponsel status data (.sts) turun ke baris sendiri agar sakelar ini tetap di pojok.
+   Gaya mengikuti menu: ikon di atas tulisan di ponsel, kapsul ikon + tulisan di layar lebar (bagian 14),
+   dan pilihan aktif ditandai "jempol" bergradien aksen yang bergeser (::before, animasinya di bagian 15).
+   Jempol mengikuti aria-pressed lewat :has(), jadi app.js tidak perlu diubah; peramban tanpa :has()
+   mewarnai tombol yang aktif. Ukuran tulisan dalam px seperti menu agar sakelar tidak melebar saat A+. */
+.tema { --tp: 3px; --tg: 2px; --tr: 14px; position: relative; isolation: isolate; flex-shrink: 0; margin-left: auto;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--tg); padding: var(--tp);
+  border-radius: calc(var(--tr) + var(--tp)); border: 1px solid var(--ln); background: var(--sf); box-shadow: var(--sh); }
+.tema::before { content: ''; position: absolute; z-index: -1; top: var(--tp); bottom: var(--tp); left: var(--tp);
+  width: calc((100% - 2 * var(--tp) - var(--tg)) / 2); border-radius: var(--tr); opacity: 0;
+  background: var(--acc); background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 78%, #13232E));
+  box-shadow: 0 10px 22px -12px var(--acc), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.tema:has([aria-pressed="true"])::before { opacity: 1; }
+.tema:has(#th-d[aria-pressed="true"])::before { transform: translateX(calc(100% + var(--tg))); }
+.tema button { width: 52px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 0; border: 0; border-radius: var(--tr); background: transparent; color: var(--mute); font: 700 12.5px/1.1 var(--font); cursor: pointer; }
+.tema button:not([aria-pressed="true"]):hover { background: var(--sk); color: var(--ink); }
+.tema button[aria-pressed="true"] { color: var(--acc-ink); cursor: default; }
+.tema svg { flex-shrink: 0; }
+#th-l[aria-pressed="true"] svg { transform: rotate(90deg); }          /* matahari berputar saat dipilih */
+#th-d[aria-pressed="true"] svg { transform: rotate(-18deg) scale(1.08); }   /* bulan sabit memiring */
+@supports not selector(:has(*)) {
+  .tema::before { display: none; }
+  .tema button[aria-pressed="true"] { background: var(--acc); }
+}
+@media (forced-colors: active) { .tema button[aria-pressed="true"] { outline: 2px solid CanvasText; outline-offset: -2px; } }
+
 /* Status data (visibilitas status sistem): selalu terlihat di kepala halaman.
    #stat = data udara, #bstat = cuaca BMKG */
-.sts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.sts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; flex: 1 1 100%; }
 .stat { margin: 0; font-size: .84rem; line-height: 1.25; font-weight: 700; padding: 7px 12px; border-radius: 99px; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
 .stat i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 2px; flex-shrink: 0; }
 .stat.load { background: var(--sk); color: var(--mute); border-color: var(--ln); }
@@ -481,8 +509,11 @@ a { color: inherit; }
 @media (min-width: 860px) {
   .wrap { padding-block: 16px 56px; }
   .top { flex-wrap: nowrap; justify-content: flex-start; gap: 16px 24px; padding-bottom: 14px; }
-  .loc { flex: 0 1 380px; order: 2; }
-  .sts { order: 3; margin-left: auto; justify-content: flex-end; }
+  .brand, .bt { flex: 0 1 auto; min-width: auto; }   /* nama web tetap satu baris; yang menyempit keterangannya */
+  .brand h1 { white-space: nowrap; }
+  .loc { flex: 0 1 380px; order: 2; min-width: 290px; }   /* nama wilayah tidak terpotong; status data yang mengalah */
+  .sts { order: 3; flex: 0 1 auto; margin-left: auto; justify-content: flex-end; }
+  .tema { order: 4; margin-left: 0; }
   .tabs { display: flex; gap: 8px; padding-block: 8px; }
   .tabs button { flex-direction: row; gap: 8px; padding: 0 20px; min-height: 46px; border-radius: 99px; font-size: .95rem; }
   .cols { grid-template-columns: 1fr 1fr; }
@@ -504,9 +535,13 @@ a { color: inherit; }
   .set { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; align-items: start; }
   .set > h2, .set > .src, .set > #lg { grid-column: 1 / -1; }
   .set > .srow:nth-of-type(1) { grid-column: 1; grid-row: 2; border-top: 0; }
-  .set > .srow:nth-of-type(2) { grid-column: 1; grid-row: 3; }
-  .set > .srow.col { grid-column: 2; grid-row: 2 / span 3; border-top: 0; }
-  .set > .srow.auto { grid-column: 1; grid-row: 4; border-top: 1px solid var(--ln); }
+  .set > .srow.col { grid-column: 2; grid-row: 2 / span 2; border-top: 0; }
+  .set > .srow.auto { grid-column: 1; grid-row: 3; border-top: 1px solid var(--ln); }
+}
+/* Laptop (lebar isi penuh 1048 px): sakelar tema jadi kapsul ikon + tulisan seperti menu di atas kartu */
+@media (min-width: 1080px) {
+  .tema { --tp: 4px; --tr: 99px; }
+  .tema button { width: auto; height: 42px; flex-direction: row; gap: 7px; padding: 0 16px; font-size: 14px; }
 }
 
 /* ---------- 15. gerak (dimatikan bila perangkat meminta gerakan dikurangi) ---------- */
@@ -537,6 +572,11 @@ a { color: inherit; }
   .toast { transition: opacity .25s; }
   .rk-b i, .prog i { transition: width .4s ease; }
   .chip, .btn, .act, .rk, .tabs button, .ib { transition: background-color .15s, border-color .15s, box-shadow .2s, transform .15s; }
+  /* sakelar tema: jempol bergeser dengan sedikit pantulan, ikon berputar, warna tulisan ikut berganti */
+  .tema::before { transition: transform .45s cubic-bezier(.3, 1.35, .5, 1), opacity .2s; }
+  .tema button { transition: color .3s, background-color .15s; }
+  .tema svg { transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+  .tema button:active svg { transform: scale(.85); }
   .chip:active, .btn:active, .act:active, .tabs button:active { transform: scale(.97); }
   .scale-m { transition: left .5s ease; }
   /* animasi masuk hanya saat ganti halaman atau data baru tiba (kelas .anim dari app.js) */
